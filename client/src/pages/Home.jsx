@@ -6,7 +6,7 @@ import api from '../lib/apiConfig'
 import Footer from '../components/Footer'
 import Navbar from '../components/Navbar'
 import { toast } from 'react-hot-toast'
-import { FiTruck, FiAward, FiShield, FiChevronDown, FiChevronUp } from 'react-icons/fi'
+import { FiTruck, FiAward, FiShield } from 'react-icons/fi'
 import appleLogo from '../assets/images/Apple-logo.png'
 import sonyLogo from '../assets/images/sonyLogo.jfif'
 import samsungLogo from '../assets/images/Samsung-logo.jpg'
@@ -65,12 +65,6 @@ const Home = () => {
 
   const [email, setEmail] = useState('');
   const [isSubscribing, setIsSubscribing] = useState(false);
-  const [openFaq, setOpenFaq] = useState(null);
-
-  const toggleFaq = (index) => {
-    setOpenFaq(openFaq === index ? null : index);
-  };
-
   const handleSubscribe = async (e) => {
     e.preventDefault();
     if (!email.trim()) {
@@ -209,6 +203,43 @@ const Home = () => {
         </section>
 
 
+        {/* ── Next-Generation Technology Feature ── */}
+        <section className="container mx-auto px-4 py-12 md:py-16">
+          <div className="overflow-hidden rounded-3xl border border-sky-100 bg-gradient-to-br from-sky-50 to-white shadow-sm">
+            <div className="grid items-center lg:grid-cols-2">
+              <div className="p-8 md:p-12 lg:p-14">
+                <p className="mb-3 text-sm font-bold uppercase tracking-[0.2em] text-sky-500">Meet the new generation</p>
+                <h2 className="text-3xl md:text-5xl font-display font-normal leading-tight text-slate-900">
+                  More screen. More power. <span className="text-sky-500">More possibilities.</span>
+                </h2>
+                <p className="mt-5 max-w-xl text-sm md:text-base leading-relaxed text-slate-500">
+                  Discover foldable innovation, premium performance, and next-level everyday convenience in one remarkable device.
+                </p>
+                <div className="mt-7 flex flex-wrap gap-3">
+                  <Link
+                    to="/products"
+                    className="rounded-xl bg-sky-500 px-6 py-3 text-sm font-bold text-white shadow-md shadow-sky-200 transition-colors hover:bg-sky-600"
+                  >
+                    Explore devices
+                  </Link>
+                  <Link
+                    to="/faq"
+                    className="rounded-xl border border-sky-200 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition-colors hover:border-sky-400 hover:text-sky-600"
+                  >
+                    View FAQs
+                  </Link>
+                </div>
+              </div>
+              <div className="min-h-[280px] self-stretch md:min-h-[420px]">
+                <img
+                  src="/iphone Duo.png"
+                  alt="Foldable smartphone in use"
+                  className="h-full min-h-[280px] w-full object-cover md:min-h-[420px]"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
 
         <section className='container mx-auto px-4 py-12 bg-sky-50 rounded-2xl'>
           <div className='text-center'>
@@ -248,7 +279,7 @@ const Home = () => {
               </div>
               <div className='text-center'>
                 <h3 className='text-lg font-semibold text-slate-800 mb-2'>Secured Payment</h3>
-                <p className='text-sm text-slate-500'>Bank-grade encryption with paystack, <br /> cards and trusted wallets</p>
+                <p className='text-sm text-slate-500'>Bank-grade encryption with Flutterwave, <br /> cards and trusted wallets</p>
               </div>
             </div>
           </div>
@@ -287,73 +318,6 @@ const Home = () => {
 
 
 
-        </section>
-
-        {/* ── FAQ Section ── */}
-        <section className="container mx-auto px-4 py-12 md:py-16">
-          <div className="max-w-3xl mx-auto">
-            <h2 className="text-3xl md:text-4xl font-display font-normal text-slate-900 text-center mb-3">
-              Frequently Asked <span className="text-sky-500">Questions</span>
-            </h2>
-            <p className="text-slate-400 font-medium text-center mb-10">
-              Quick answers to common questions about shopping with GadgetSpot.
-            </p>
-
-            <div className="space-y-3">
-              {[
-                {
-                  question: 'What payment methods do you accept?',
-                  answer: 'We accept bank transfers, card payments, and mobile wallet payments via Paystack. All transactions are secure and encrypted.',
-                },
-                {
-                  question: 'How long does delivery take?',
-                  answer: 'Delivery times vary by location. Most orders within Lagos and major cities are delivered within 1–5 business days. You will receive tracking updates once your order ships.',
-                },
-                {
-                  question: 'Are your products genuine?',
-                  answer: 'Yes. We source all products directly from authorized distributors and brand partners. Every product comes with the manufacturer warranty where applicable.',
-                },
-                {
-                  question: 'What is your return policy?',
-                  answer: 'We accept returns within 7 days of delivery for unused items in original packaging. Products must be in resalable condition. Please contact our support team to initiate a return.',
-                },
-                {
-                  question: 'How can I track my order?',
-                  answer: 'After placing an order, you can track its status from your account dashboard under "My Orders when signed in, you can also go to track order page ". You will also receive email updates at key delivery stages.',
-                },
-                {
-                  question: 'Do you accept payment on delivery?',
-                  answer: 'No, We don not accept payment on delivery, you can pay after checking out with paystack',
-                },
-              ].map((item, index) => (
-                <div
-                  key={index}
-                  className="bg-sky-200/30 rounded-2xl border border-slate-100 shadow-sm overflow-hidden"
-                >
-                  <button
-                    onClick={() => toggleFaq(index)}
-                    className="w-full flex items-center justify-between p-5 text-left"
-                  >
-                    <span className="font-semibold text-slate-800 pr-4">
-                      {item.question}
-                    </span>
-                    <span className="text-slate-400 shrink-0">
-                      {openFaq === index ? <FiChevronUp size={20} /> : <FiChevronDown size={20} />}
-                    </span>
-                  </button>
-                  <div
-                    className={`px-5 transition-all duration-300 ease-in-out overflow-hidden ${
-                      openFaq === index ? 'max-h-40 pb-5 opacity-100' : 'max-h-0 opacity-0'
-                    }`}
-                  >
-                    <p className="text-sm text-slate-500 leading-relaxed">
-                      {item.answer}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
         </section>
 
         <Footer />

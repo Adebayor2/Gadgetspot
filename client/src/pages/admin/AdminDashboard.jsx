@@ -88,7 +88,7 @@ const AdminDashboard = () => {
           <div className="p-6 border-b bg-amber-50 border-slate-100 flex items-center justify-between">
             <div>
               <h2 className="text-xl font-bold text-slate-800">Recent Orders</h2>
-              <p className="text-sm text-slate-400 mt-1">Latest Paystack-confirmed purchases.</p>
+              <p className="text-sm text-slate-400 mt-1">Latest Flutterwave-confirmed purchases.</p>
             </div>
             <button onClick={() => navigate('/admin/orders')} className="text-amber-500 font-semibold text-sm hover:text-amber-600">Manage Orders</button>
           </div>

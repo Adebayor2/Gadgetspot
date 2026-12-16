@@ -54,7 +54,7 @@ const GuestCheckout = () => {
         }),
         items: cart.map((item) => ({ product: item.id || item._id, quantity: item.quantity, color: item.color || '' })),
       });
-      if (!data.data?.authorization_url) throw new Error('Paystack did not return a payment link');
+      if (!data.data?.authorization_url) throw new Error('Flutterwave did not return a payment link');
       window.location.assign(data.data.authorization_url);
     } catch (error) { toast.error(error.response?.data?.message || error.message || 'Unable to start payment'); } finally { setLoading(false); }
   };
@@ -244,14 +244,14 @@ const GuestCheckout = () => {
                 {loading ? (
                   <span className="inline-flex items-center justify-center gap-2">
                     <span className="h-5 w-5 animate-spin rounded-full border-2 border-slate-950 border-t-transparent" />
-                    Opening Paystack…
+                    Opening Flutterwave…
                   </span>
                 ) : (
-                  <span className="flex items-center justify-center gap-2">Pay with Paystack <FiChevronRight /></span>
+                  <span className="flex items-center justify-center gap-2">Pay with Flutterwave <FiChevronRight /></span>
                 )}
               </button>
               <div className="mt-5 space-y-2 text-xs text-slate-400">
-                <p className="flex items-center gap-2"><FiLock /> Card details are handled by Paystack.</p>
+                <p className="flex items-center gap-2"><FiLock /> Card details are handled by Flutterwave.</p>
                 <p className="flex items-center gap-2"><FiTruck /> {form.fulfillmentType === 'pickup' ? 'Store pickup has no delivery fee.' : 'Delivery is calculated from your location.'}</p>
               </div>
             </aside>

@@ -6,8 +6,12 @@ const Product = require('../models/productModel');
 const { PICKUP_ADDRESS, getDeliveryFee } = require('../services/deliverySettingsService');
 const { sendOrderConfirmationEmail } = require('../services/emailService');
 
-const paystackSecretKey = () => process.env.PAYSTACK_SECRET_KEY;
-const paystackHeaders = () => ({ Authorization: `Bearer ${paystackSecretKey()}` });
+const flutterwaveSecretKey = () => process.env.FLUTTERWAVE_SECRET_KEY || process.env.FLUTTER_TEST;
+const flutterwaveSecretHash = () => process.env.FLUTTERWAVE_SECRET_HASH || process.env.FLUTTER_TEST;
+const flutterwaveHeaders = () => ({
+  Authorization: `Bearer ${flutterwaveSecretKey()}`,
+  'Content-Type': 'application/json',
+});
 const normalizePaymentReference = (reference) => String(reference || '').trim();
 
 const validDeliveryAddress = (address = {}) => (
@@ -143,9 +147,20 @@ const deductStock = async (items) => {
 };
 
 const verifyReference = async (reference) => {
-  const response = await axios.get(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, { headers: paystackHeaders() });
-  if (!response.data?.status || response.data.data?.status !== 'success') throw new Error('Payment verification failed');
-  return response.data.data;
+  const response = await axios.get('https://api.flutterwave.com/v3/transactions/verify_by_reference', {
+    params: { tx_ref: reference },
+    headers: flutterwaveHeaders(),
+  });
+  if (response.data?.status !== 'success' || response.data.data?.status !== 'successful') {
+    throw new Error('Payment verification failed');
+  }
+
+  const data = response.data.data;
+  return {
+    reference: data.tx_ref,
+    amount: Math.round(Number(data.amount) * 100),
+    metadata: data.meta || {},
+  };
 };
 
 const initializePayment = async (req, res, next) => {
@@ -159,7 +174,7 @@ const initializePayment = async (req, res, next) => {
         !customerName?.trim() || !customerPhone?.trim()) {
       return res.status(400).json({ success: false, message: 'Provide valid contact details and delivery address, or choose store pickup' });
     }
-    if (!paystackSecretKey()) return res.status(500).json({ success: false, message: 'Paystack is not configured.' });
+    if (!flutterwaveSecretKey()) return res.status(500).json({ success: false, message: 'Flutterwave is not configured.' });
 
     const orderItems = await buildOrderItems(items);
     const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -167,16 +182,49 @@ const initializePayment = async (req, res, next) => {
       ? { line1: PICKUP_ADDRESS, state: '', lga: '' }
       : { line1: address.line1.trim(), state: address.state.trim(), lga: address.lga.trim() };
     const deliveryFee = fulfillmentType === 'pickup' ? 0 : await getDeliveryFee(orderAddress.state, orderAddress.lga);
-    const amount = Math.round((subtotal + deliveryFee) * 100);
+    const amount = subtotal + deliveryFee;
+    const txRef = `GS-${Date.now()}-${crypto.randomBytes(8).toString('hex')}`;
+    const metadata = {
+      ...(userId && { userId: String(userId) }),
+      items: orderItems,
+      fulfillmentType,
+      deliveryFee,
+      subtotal,
+      address: orderAddress,
+      customerName: customerName.trim(),
+      customerEmail: email.trim().toLowerCase(),
+      customerPhone: customerPhone.trim(),
+    };
 
-    const response = await axios.post('https://api.paystack.co/transaction/initialize', {
-      email: email.trim().toLowerCase(),
+    const response = await axios.post('https://api.flutterwave.com/v3/payments', {
+      tx_ref: txRef,
       amount,
-      callback_url: `${process.env.CLIENT_URL}/payment/callback`,
-      metadata: { ...(userId && { userId: String(userId) }), items: orderItems, fulfillmentType, deliveryFee, subtotal, address: orderAddress, customerName: customerName.trim(), customerEmail: email.trim().toLowerCase(), customerPhone: customerPhone.trim() },
-    }, { headers: { ...paystackHeaders(), 'Content-Type': 'application/json' } });
+      currency: 'NGN',
+      redirect_url: `${process.env.CLIENT_URL}/payment/callback`,
+      customer: {
+        email: email.trim().toLowerCase(),
+        name: customerName.trim(),
+        phonenumber: customerPhone.trim(),
+      },
+      customizations: {
+        title: 'GadgetSpot',
+        description: 'GadgetSpot order payment',
+        logo: `${process.env.CLIENT_URL}/gadgetspot-logo.png`,
+      },
+      meta: metadata,
+    }, { headers: flutterwaveHeaders() });
 
-    return res.status(200).json({ success: true, data: response.data.data });
+    if (response.data?.status !== 'success' || !response.data.data?.link) {
+      throw new Error('Flutterwave did not return a checkout link');
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        authorization_url: response.data.data.link,
+        tx_ref: txRef,
+      },
+    });
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ success: false, message: error.message });
     if (error.message?.includes('cart item') || error.message?.includes('products')) return res.status(400).json({ success: false, message: error.message });
@@ -214,17 +262,15 @@ const verifyGuestPayment = async (req, res, next) => {
   }
 };
 
-const paystackWebhook = async (req, res, next) => {
+const flutterwaveWebhook = async (req, res, next) => {
   try {
-    const signature = req.headers['x-paystack-signature'];
-    const secretKey = paystackSecretKey();
-    if (!secretKey) return res.status(500).json({ success: false, message: 'Paystack is not configured' });
-    const expected = crypto.createHmac('sha512', secretKey).update(req.body).digest('hex');
-    // Verify the raw payload before accepting a webhook event.
-    if (!signature || signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return res.status(401).json({ success: false, message: 'Invalid Paystack signature' });
+    const signature = req.headers['verif-hash'];
+    const secretHash = flutterwaveSecretHash();
+    if (!secretHash) return res.status(500).json({ success: false, message: 'Flutterwave is not configured' });
+    if (!signature || signature !== secretHash) return res.status(401).json({ success: false, message: 'Invalid Flutterwave signature' });
     const event = JSON.parse(req.body.toString('utf8'));
-    if (event.event === 'charge.success' && event.data?.reference) {
-      const transaction = await verifyReference(event.data.reference);
+    if (event.event === 'charge.completed' && event.data?.status === 'successful' && event.data?.tx_ref) {
+      const transaction = await verifyReference(event.data.tx_ref);
       await createPaidOrder(transaction);
     }
     return res.sendStatus(200);
@@ -233,4 +279,4 @@ const paystackWebhook = async (req, res, next) => {
   }
 };
 
-module.exports = { initializePayment, verifyPayment, verifyGuestPayment, paystackWebhook };
+module.exports = { initializePayment, verifyPayment, verifyGuestPayment, flutterwaveWebhook };
