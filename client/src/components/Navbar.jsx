@@ -47,6 +47,7 @@ const Navbar = () => {
             <Link to="/products" className="text-sm font-medium text-slate-700 hover:text-sky-500 transition-colors duration-200">Products</Link>
             <Link to="/about" className="text-sm font-medium text-slate-700 hover:text-sky-500 transition-colors duration-200">About</Link>
             <Link to="/contact" className="text-sm font-medium text-slate-700 hover:text-sky-500 transition-colors duration-200">Contact</Link>
+            <Link to="/faq" className="text-sm font-medium text-slate-700 hover:text-sky-500 transition-colors duration-200">FAQ</Link>
             <Link to="/guestorder" className="text-sm font-medium text-slate-700 hover:text-sky-500 transition-colors duration-200">Track Order</Link>
 
           </div>
@@ -192,6 +193,7 @@ const Navbar = () => {
           <Link to={user?._id ? '/user/favourites' : '/guest/favourites'} onClick={() => setIsOpen(false)} className="block rounded-lg px-4 py-3 text-base font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">Favourites</Link>
           <Link to="/about" onClick={() => setIsOpen(false)} className="block rounded-lg px-4 py-3 text-base font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">About</Link>
           <Link to="/contact" onClick={() => setIsOpen(false)} className="block rounded-lg px-4 py-3 text-base font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">Contact</Link>
+          <Link to="/faq" onClick={() => setIsOpen(false)} className="block rounded-lg px-4 py-3 text-base font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">FAQ</Link>
           <Link to="/guestorder" onClick={() => setIsOpen(false)} className="block rounded-lg px-4 py-3 text-base font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">Track Order</Link>
 
 

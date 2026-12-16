@@ -8,12 +8,12 @@ const PaymentCallback = () => {
   const navigate = useNavigate();
   const { user, clearCart } = useStore();
   const verifiedReference = useRef('');
-  const [result, setResult] = useState(() => (searchParams.get('reference') || searchParams.get('trxref'))
+  const [result, setResult] = useState(() => (searchParams.get('tx_ref') || searchParams.get('reference') || searchParams.get('trxref'))
     ? { loading: true, success: false, message: 'Verifying your payment...' }
     : { loading: false, success: false, message: 'Missing payment reference.' });
 
   useEffect(() => {
-    const reference = searchParams.get('reference') || searchParams.get('trxref');
+    const reference = searchParams.get('tx_ref') || searchParams.get('reference') || searchParams.get('trxref');
     if (!reference) return;
     if (verifiedReference.current === reference) return;
     verifiedReference.current = reference;

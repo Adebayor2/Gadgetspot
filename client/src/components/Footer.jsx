@@ -32,6 +32,7 @@ const Footer = ({ className = 'mt-20' }) => {
           <ul className='mt-2 text-slate-200 font-medium text-sm'>
             <li><Link to="/about">About Us</Link></li>
             <li><Link to="/contact">Contact Us</Link></li>
+            <li><Link to="/faq">FAQ</Link></li>
             <li><Link to="/privacy-policy">Privacy Policy</Link></li>
             <li><Link to="/terms">Terms</Link></li>
           </ul>

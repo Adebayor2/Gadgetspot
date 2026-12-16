@@ -114,7 +114,7 @@ const Checkout = () => {
           address: { line1: form.shippingAddress, state: form.state, lga: form.lga },
         }),
       });
-      if (!data.data?.authorization_url) throw new Error('Paystack did not return a checkout link');
+      if (!data.data?.authorization_url) throw new Error('Flutterwave did not return a checkout link');
       window.location.assign(data.data.authorization_url);
     } catch (error) {
       const message = error.response?.data?.message || 'Failed to place order';
@@ -329,9 +329,9 @@ const Checkout = () => {
                       disabled={loading || (form.fulfillmentType === 'delivery' && deliveryFee === null) || (form.fulfillmentType === 'pickup' && !pickupAddress)}
                       className="w-full bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold py-4 px-6 rounded-2xl transition-all duration-300 flex items-center justify-center gap-2 group active:scale-95 disabled:opacity-60"
                     >
-                      {loading ? 'Opening Paystack...' : form.fulfillmentType === 'delivery' && deliveryFee === null ? 'Enter delivery details' : (
+                      {loading ? 'Opening Flutterwave...' : form.fulfillmentType === 'delivery' && deliveryFee === null ? 'Enter delivery details' : (
                         <span className="flex items-center justify-center gap-2">
-                          Pay with Paystack
+                          Pay with Flutterwave
                           <FiLock size={18} className="group-hover:translate-x-1 transition-transform" />
                         </span>
                       )}
@@ -340,7 +340,7 @@ const Checkout = () => {
 
                   <div className="mt-6 space-y-2 text-xs text-slate-400">
                     <p className="flex items-center gap-2">
-                      <FiLock /> Card details are handled by Paystack.
+                      <FiLock /> Card details are handled by Flutterwave.
                     </p>
                     <p className="flex items-center gap-2">
                       <FiTruck size={12} /> {form.fulfillmentType === 'pickup' ? 'Store pickup has no delivery fee.' : 'Delivery is calculated from your location.'}

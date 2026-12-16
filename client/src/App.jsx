@@ -39,6 +39,7 @@ import Terms from './pages/Terms'
 import PaymentCallback from './pages/PaymentCallback'
 import { restoreSession, useStore } from './lib/useStore'
 import NotFound from './pages/NotFound'
+import FAQ from './pages/FAQ'
 
 const CartPage = () => {
   const { user } = useStore();
@@ -73,6 +74,7 @@ const App = () => {
           <Route path="/products/:id" element={<ProductDetailPage />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/faq" element={<FAQ />} />
           <Route path='/signin' element={<SignIn />} />
           <Route path='/signup' element={<SignUp />} />
           <Route path='/cart' element={<CartPage />} />
