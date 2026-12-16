@@ -2,6 +2,7 @@ const axios = require('axios');
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 const Order = require('../models/orderModel');
+const PaymentIntent = require('../models/paymentIntentModel');
 const Product = require('../models/productModel');
 const { PICKUP_ADDRESS, getDeliveryFee } = require('../services/deliverySettingsService');
 const { sendOrderConfirmationEmail } = require('../services/emailService');
@@ -51,6 +52,10 @@ const buildOrderItems = async (items) => {
 
 const createPaidOrder = async (transaction) => {
   const paymentReference = normalizePaymentReference(transaction.reference);
+  if (!paymentReference) throw new Error('Payment reference is missing');
+  const existingOrder = await Order.findOne({ reference: paymentReference });
+  if (existingOrder) return existingOrder;
+
   const metadata = transaction.metadata || {};
   const items = metadata.items;
   const fulfillmentType = metadata.fulfillmentType || 'delivery';
@@ -69,10 +74,6 @@ const createPaidOrder = async (transaction) => {
   if (transaction.amount !== expectedAmount) throw new Error('Payment amount does not match the order total');
 
   // Create first so concurrent callback and webhook requests cannot both deduct stock.
-  if (!paymentReference) throw new Error('Payment reference is missing');
-  const existingOrder = await Order.findOne({ reference: paymentReference });
-  if (existingOrder) return existingOrder;
-
   let order;
   try {
     order = await Order.create({
@@ -157,10 +158,23 @@ const verifyReference = async (reference) => {
   }
 
   const data = response.data.data;
+  if (data.tx_ref !== reference || data.currency !== 'NGN') {
+    throw new Error('Payment verification failed');
+  }
+
   return {
     reference: data.tx_ref,
     amount: Math.round(Number(data.amount) * 100),
     metadata: data.meta || {},
+  };
+};
+
+const getVerifiedPayment = async (reference) => {
+  const transaction = await verifyReference(reference);
+  const intent = await PaymentIntent.findOne({ reference: transaction.reference }).lean();
+  return {
+    ...transaction,
+    metadata: intent?.metadata || transaction.metadata,
   };
 };
 
@@ -196,6 +210,8 @@ const initializePayment = async (req, res, next) => {
       customerEmail: email.trim().toLowerCase(),
       customerPhone: customerPhone.trim(),
     };
+
+    await PaymentIntent.create({ reference: txRef, metadata });
 
     const response = await axios.post('https://api.flutterwave.com/v3/payments', {
       tx_ref: txRef,
@@ -238,7 +254,7 @@ const verifyPayment = async (req, res, next) => {
   try {
     const { reference } = req.params;
     if (!reference || reference.length > 200) return res.status(400).json({ success: false, message: 'Invalid payment reference' });
-    const transaction = await verifyReference(reference);
+    const transaction = await getVerifiedPayment(reference);
     const order = await createPaidOrder(transaction);
     return res.status(200).json({ success: true, message: 'Payment verified', order });
   } catch (error) {
@@ -252,7 +268,7 @@ const verifyGuestPayment = async (req, res, next) => {
   try {
     const { reference } = req.params;
     if (!reference || reference.length > 200) return res.status(400).json({ success: false, message: 'Invalid payment reference' });
-    const transaction = await verifyReference(reference);
+    const transaction = await getVerifiedPayment(reference);
     if (transaction.metadata?.userId) return res.status(403).json({ success: false, message: 'Use the signed-in verification route for this payment' });
     const order = await createPaidOrder(transaction);
     return res.status(200).json({ success: true, message: 'Payment verified', order });
@@ -271,7 +287,7 @@ const flutterwaveWebhook = async (req, res, next) => {
     if (!signature || signature !== secretHash) return res.status(401).json({ success: false, message: 'Invalid Flutterwave signature' });
     const event = JSON.parse(req.body.toString('utf8'));
     if (event.event === 'charge.completed' && event.data?.status === 'successful' && event.data?.tx_ref) {
-      const transaction = await verifyReference(event.data.tx_ref);
+      const transaction = await getVerifiedPayment(event.data.tx_ref);
       await createPaidOrder(transaction);
     }
     return res.sendStatus(200);
